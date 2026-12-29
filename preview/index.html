@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hisab — Android Expense Tracker</title>
+<style>
+  :root{
+    --mint:#e2f0e5; --screen:#f0f7f1; --card:#ffffff; --mint-soft:#ddeee1; --mint-strong:#bfd9c6;
+    --deep-green:#12422c; --leaf:#2f7a4d; --sage:#dff0e2; --sage-line:#b9d6c0;
+    --lime:#5f8f24; --lime-soft:#eaf2d8; --mustard:#dfa32a; --sun:#f2c94c; --sun-soft:#fcf0c9;
+    --ink:#17251d; --muted:#5c6f62; --line:#cfe3d4; --error:#b44a2e;
+    --on-deep:#f4fbf5; --balance-muted:#bfe3cb;
+    --shadow:0 24px 60px rgba(18,66,44,.20), 0 4px 14px rgba(18,66,44,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,"Noto Sans",Arial,sans-serif;
+    background:var(--mint); color:var(--ink); min-height:100vh;
+  }
+  .page{max-width:1280px;margin:0 auto;padding:24px 64px;display:grid;grid-template-columns:1fr 404px;gap:72px;align-items:center;min-height:100vh}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);margin-bottom:22px}
+  .eyebrow::before{content:"";width:26px;height:2px;background:var(--lime)}
+  h1{font-family:Georgia,"Noto Serif",serif;font-size:58px;line-height:1.06;font-weight:600;letter-spacing:-.01em}
+  h1 em{font-style:italic;color:var(--leaf)}
+  .lede{margin-top:22px;font-size:17px;line-height:1.65;color:#43584a;max-width:520px}
+  .points{margin-top:34px;display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:560px}
+  .point{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .point b{display:block;font-size:14px;margin-bottom:5px}
+  .point span{font-size:13px;line-height:1.5;color:var(--muted)}
+  .stack{margin-top:28px;display:flex;flex-wrap:wrap;gap:8px}
+  .stack li{list-style:none;font-size:12.5px;font-weight:600;color:var(--deep-green);background:var(--sage);border:1px solid var(--sage-line);padding:6px 12px;border-radius:999px}
+  .note{margin-top:26px;font-size:13px;color:var(--muted)}
+  .note b{color:var(--lime)}
+
+  .phone-wrap{position:relative}
+  .phone{
+    width:404px;height:952px;background:var(--screen);border-radius:44px;
+    border:10px solid #10231a;box-shadow:var(--shadow);overflow:hidden;position:relative;
+    display:flex;flex-direction:column;
+  }
+  .notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:104px;height:24px;background:#10231a;border-radius:999px;z-index:30}
+  .statusbar{display:flex;justify-content:space-between;align-items:center;padding:11px 26px 2px;font-size:12.5px;font-weight:700}
+  .statusbar .icons{letter-spacing:2px;font-size:11px;color:var(--ink)}
+  .screen{flex:1;overflow-y:auto;padding:8px 22px 96px;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+
+  .app-head{display:flex;justify-content:space-between;align-items:flex-start;margin:5px 0 12px}
+  .app-head small{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+  .app-head h2{font-family:Georgia,"Noto Serif",serif;font-size:25px;font-weight:600;margin-top:2px}
+  .avatar{width:42px;height:42px;border-radius:50%;background:var(--sun-soft);border:1px solid var(--mint-strong);display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-weight:700;color:#8a6410;font-size:16px}
+
+  .balance{background:var(--deep-green);color:var(--on-deep);border-radius:22px;padding:17px 20px 15px;position:relative;overflow:hidden}
+  .balance::after{content:"";position:absolute;right:-44px;top:-44px;width:150px;height:150px;border-radius:50%;border:26px solid rgba(255,255,255,.08)}
+  .balance small{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--balance-muted);font-weight:700}
+  .balance .amount{font-size:33px;font-weight:700;letter-spacing:-.02em;margin:6px 0 4px}
+  .balance .amount span{font-size:19px;font-weight:600;color:var(--balance-muted)}
+  .balance .sub{font-size:12.5px;color:var(--balance-muted)}
+  .in-out{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;position:relative;z-index:1}
+  .in-out div{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 14px}
+  .in-out label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--balance-muted);font-weight:700;display:flex;align-items:center;gap:6px}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .in-out strong{display:block;font-size:17px;margin-top:4px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:15px 18px;margin-top:12px}
+  .card-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px}
+  .card-head h3{font-size:15px;font-weight:700}
+  .card-head span{font-size:12px;color:var(--muted);font-weight:600}
+  .budget-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:9px}
+  .budget-top b{color:var(--ink)}
+  .track{height:10px;background:var(--mint-soft);border-radius:999px;overflow:hidden}
+  .fill{height:100%;background:var(--mustard);border-radius:999px;transition:width .45s ease}
+  .budget-msg{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .budget-msg b{color:var(--leaf)}
+
+  .cat-row{display:grid;grid-template-columns:86px 1fr 76px;align-items:center;gap:12px;padding:4.5px 0;font-size:13px}
+  .cat-row .name{font-weight:600;display:flex;align-items:center;gap:7px}
+  .cat-row .bar{height:8px;background:var(--mint-soft);border-radius:999px;overflow:hidden}
+  .cat-row .bar i{display:block;height:100%;border-radius:999px;transition:width .45s ease}
+  .cat-row .val{text-align:right;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+
+  .filters{display:flex;gap:8px;margin:9px 0 3px}
+  .filters button{border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:7px 16px;border-radius:999px;cursor:pointer}
+  .filters button.active{background:var(--deep-green);border-color:var(--deep-green);color:var(--on-deep)}
+  .section-title{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px}
+  .section-title h3{font-size:15px}
+  .section-title span{font-size:12px;color:var(--lime);font-weight:700}
+
+  .txn{display:flex;align-items:center;gap:13px;padding:10px 2px;border-bottom:1px solid #e1efe4}
+  .txn:last-child{border-bottom:none}
+  .txn .icon{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+  .txn .meta{flex:1;min-width:0}
+  .txn .meta b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .txn .meta span{font-size:12.5px;color:var(--muted)}
+  .txn .amt{font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;text-align:right}
+  .txn .amt small{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+  .amt.in{color:var(--leaf)} .amt.out{color:var(--ink)}
+  .empty{padding:26px 0;text-align:center;color:var(--muted);font-size:13.5px}
+
+  .bottombar{
+    position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);
+    border-top:1px solid var(--line);display:flex;justify-content:space-around;
+    padding:12px 18px 22px;z-index:20;
+  }
+  .bottombar button{background:none;border:none;font:inherit;font-size:11px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+  .bottombar button .glyph{font-size:19px;line-height:1}
+  .bottombar button.active{color:var(--deep-green)}
+  .fab{
+    position:absolute;right:22px;bottom:84px;z-index:25;background:var(--sun);color:var(--deep-green);
+    border:none;font:inherit;font-weight:700;font-size:14px;padding:14px 20px;border-radius:999px;
+    box-shadow:0 10px 22px rgba(201,150,20,.38);cursor:pointer;
+  }
+  .fab:active{transform:translateY(1px)}
+
+  .scrim{position:absolute;inset:0;background:rgba(16,35,26,.45);z-index:40;display:none;align-items:flex-end}
+  .scrim.open{display:flex}
+  .sheet{background:var(--card);width:100%;border-radius:26px 26px 0 0;padding:14px 24px 30px;animation:rise .25s ease}
+  @keyframes rise{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+  .grab{width:44px;height:5px;border-radius:999px;background:var(--mint-strong);margin:0 auto 16px}
+  .sheet h3{font-family:Georgia,serif;font-size:21px;font-weight:600;margin-bottom:16px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--mint-soft);border-radius:12px;padding:4px;margin-bottom:16px}
+  .seg button{border:none;background:none;font:inherit;font-weight:700;font-size:14px;padding:10px;border-radius:9px;color:var(--muted);cursor:pointer}
+  .seg button.active{background:var(--card);color:var(--ink);box-shadow:0 1px 5px rgba(18,66,44,.16)}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  .field input,.field select{
+    width:100%;font:inherit;font-size:15px;color:var(--ink);background:#fff;
+    border:1px solid var(--line);border-radius:12px;padding:13px 14px;outline:none;
+  }
+  .field input:focus,.field select:focus{border-color:var(--leaf)}
+  .field .err{display:none;font-size:12px;color:var(--error);margin-top:6px;font-weight:600}
+  .field.invalid input{border-color:var(--error)}
+  .field.invalid .err{display:block}
+  .save{width:100%;background:var(--deep-green);color:var(--on-deep);border:none;font:inherit;font-size:15px;font-weight:700;padding:15px;border-radius:14px;cursor:pointer;margin-top:4px}
+  .cancel{width:100%;background:none;border:none;font:inherit;font-size:14px;font-weight:600;color:var(--muted);padding:12px;cursor:pointer}
+  .toast{
+    position:absolute;left:50%;bottom:104px;transform:translate(-50%,16px);z-index:50;
+    background:var(--ink);color:var(--on-deep);font-size:13px;font-weight:600;padding:11px 18px;
+    border-radius:999px;opacity:0;pointer-events:none;transition:.3s ease;white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:980px){
+    .page{grid-template-columns:1fr;padding:40px 22px 56px;gap:44px;justify-items:center}
+    h1{font-size:42px}.lede,.points{max-width:100%}
+    .phone{width:min(404px,94vw);height:min(952px,97vh)}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <section>
+    <p class="eyebrow">Android Portfolio Project</p>
+    <h1>Hisab — know where the <em>month's money</em> went.</h1>
+    <p class="lede">A personal expense tracker for everyday household spending in Pakistan: salary and freelance income on one side, rent, groceries, bills and fuel on the other, with a monthly budget that stays visible before the month runs out.</p>
+    <div class="points">
+      <div class="point"><b>Balance at a glance</b><span>Income, spending and what is left, updated the moment an entry is added.</span></div>
+      <div class="point"><b>Monthly budget</b><span>A simple progress bar against a set limit, with the remaining amount in plain words.</span></div>
+      <div class="point"><b>Category breakdown</b><span>Housing, groceries, bills and transport ranked by how much they actually take.</span></div>
+      <div class="point"><b>Works offline</b><span>Entries are stored on the phone with Room, so the app needs no account or connection.</span></div>
+    </div>
+    <ul class="stack">
+      <li>Kotlin</li><li>Jetpack Compose</li><li>Material 3</li><li>Room</li><li>ViewModel</li><li>StateFlow</li>
+    </ul>
+    <p class="note">Try it: tap <b>+ Add entry</b> on the phone. The figures shown are sample data for December.</p>
+  </section>
+
+  <section class="phone-wrap" aria-label="Hisab app preview">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="statusbar"><span>9:41</span><span class="icons">▂▄▆ ▰</span></div>
+      <div class="screen" id="screen">
+        <div class="app-head">
+          <div>
+            <small>DECEMBER 2026</small>
+            <h2>Assalam-o-Alaikum</h2>
+          </div>
+          <div class="avatar">S</div>
+        </div>
+
+        <div class="balance">
+          <small>Total balance</small>
+          <div class="amount"><span>Rs</span> <span id="balance" style="font-size:33px;color:#f4fbf5;font-weight:700">0</span></div>
+          <p class="sub" id="balanceSub"></p>
+          <div class="in-out">
+            <div>
+              <label><i class="dot" style="background:#9ccb4f"></i>Income</label>
+              <strong id="incomeTotal">Rs 0</strong>
+            </div>
+            <div>
+              <label><i class="dot" style="background:#f2c94c"></i>Expenses</label>
+              <strong id="expenseTotal">Rs 0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Monthly budget</h3><span id="budgetPct"></span></div>
+          <div class="budget-top"><span>Spent <b id="budgetSpent"></b></span><span>Limit <b id="budgetLimit"></b></span></div>
+          <div class="track"><div class="fill" id="budgetFill"></div></div>
+          <p class="budget-msg" id="budgetMsg"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Where it went</h3><span>December</span></div>
+          <div id="categories"></div>
+        </div>
+
+        <div class="section-title"><h3>Recent activity</h3><span>See all</span></div>
+        <div class="filters" id="filters">
+          <button class="active" data-filter="all">All</button>
+          <button data-filter="expense">Expenses</button>
+          <button data-filter="income">Income</button>
+        </div>
+        <div id="txnList"></div>
+      </div>
+
+      <button class="fab" id="openSheet">+ Add entry</button>
+
+      <nav class="bottombar">
+        <button class="active"><span class="glyph">⌂</span>Home</button>
+        <button><span class="glyph">☰</span>Activity</button>
+        <button><span class="glyph">◔</span>Budget</button>
+        <button><span class="glyph">⚙</span>Settings</button>
+      </nav>
+
+      <div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <form class="sheet" id="entryForm" novalidate>
+          <div class="grab"></div>
+          <h3 id="sheetTitle">Add entry</h3>
+          <div class="seg" id="typeSeg">
+            <button type="button" class="active" data-type="expense">Expense</button>
+            <button type="button" data-type="income">Income</button>
+          </div>
+          <div class="field" id="titleField">
+            <label for="titleInput">Title</label>
+            <input id="titleInput" type="text" placeholder="e.g. Groceries at Imtiaz" autocomplete="off">
+            <p class="err">Give the entry a short title.</p>
+          </div>
+          <div class="field" id="amountField">
+            <label for="amountInput">Amount (Rs)</label>
+            <input id="amountInput" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 4500">
+            <p class="err">Enter an amount above zero.</p>
+          </div>
+          <div class="field">
+            <label for="categorySelect">Category</label>
+            <select id="categorySelect"></select>
+          </div>
+          <button class="save" type="submit" id="saveBtn">Save expense</button>
+          <button class="cancel" type="button" id="closeSheet">Cancel</button>
+        </form>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+var MONTHLY_BUDGET = 75000;
+
+var CATEGORIES = {
+  Housing:   { color: "#2f7a4d", bg: "#dff0e2", glyph: "⌂" },
+  Groceries: { color: "#5f8f24", bg: "#eaf2d8", glyph: "▦" },
+  Bills:     { color: "#a66e12", bg: "#fcf0c9", glyph: "▤" },
+  Transport: { color: "#52796a", bg: "#e0ede6", glyph: "▣" },
+  Dining:    { color: "#b45a2e", bg: "#f7e6d8", glyph: "♨" },
+  Health:    { color: "#2e8b6e", bg: "#dcf2e9", glyph: "✚" },
+  Salary:    { color: "#12422c", bg: "#dff0e2", glyph: "↓" },
+  Freelance: { color: "#8a6410", bg: "#fcf0c9", glyph: "↓" },
+  Other:     { color: "#5c6f62", bg: "#e7efe9", glyph: "•" }
+};
+
+var entries = [
+  { id: 9, title: "Pharmacy — Green Cross", category: "Health",    type: "expense", amount: 3420,   date: "28 Dec" },
+  { id: 8, title: "Fuel — PSO pump",        category: "Transport", type: "expense", amount: 6500,   date: "26 Dec" },
+  { id: 7, title: "Chai and dinner",        category: "Dining",    type: "expense", amount: 2150,   date: "24 Dec" },
+  { id: 6, title: "Electricity bill",       category: "Bills",     type: "expense", amount: 8940,   date: "20 Dec" },
+  { id: 5, title: "Groceries — Imtiaz",     category: "Groceries", type: "expense", amount: 12480,  date: "18 Dec" },
+  { id: 4, title: "Mobile recharge",        category: "Bills",     type: "expense", amount: 1200,   date: "15 Dec" },
+  { id: 3, title: "Freelance payment",      category: "Freelance", type: "income",  amount: 18500,  date: "12 Dec" },
+  { id: 2, title: "House rent",             category: "Housing",   type: "expense", amount: 25000,  date: "5 Dec" },
+  { id: 1, title: "Monthly salary",         category: "Salary",    type: "income",  amount: 145000, date: "1 Dec" }
+];
+
+var activeFilter = "all";
+var entryType = "expense";
+var nextId = 10;
+
+function rs(amount) {
+  return "Rs " + Math.round(amount).toLocaleString("en-PK");
+}
+
+function totals() {
+  var income = 0, expenses = 0;
+  entries.forEach(function (e) {
+    if (e.type === "income") income += e.amount; else expenses += e.amount;
+  });
+  return { income: income, expenses: expenses, balance: income - expenses };
+}
+
+function categoryTotals() {
+  var byCategory = {};
+  entries.forEach(function (e) {
+    if (e.type !== "expense") return;
+    byCategory[e.category] = (byCategory[e.category] || 0) + e.amount;
+  });
+  return Object.keys(byCategory)
+    .map(function (name) { return { name: name, amount: byCategory[name] }; })
+    .sort(function (a, b) { return b.amount - a.amount; });
+}
+
+function renderSummary() {
+  var t = totals();
+  document.getElementById("balance").textContent = Math.round(t.balance).toLocaleString("en-PK");
+  document.getElementById("balanceSub").textContent =
+    t.balance >= 0 ? "Left from December income after spending." : "Spending has passed December income.";
+  document.getElementById("incomeTotal").textContent = rs(t.income);
+  document.getElementById("expenseTotal").textContent = rs(t.expenses);
+
+  var pct = Math.min(100, Math.round(t.expenses / MONTHLY_BUDGET * 100));
+  document.getElementById("budgetPct").textContent = pct + "% used";
+  document.getElementById("budgetSpent").textContent = rs(t.expenses);
+  document.getElementById("budgetLimit").textContent = rs(MONTHLY_BUDGET);
+  var fill = document.getElementById("budgetFill");
+  fill.style.width = pct + "%";
+  fill.style.background = pct >= 90 ? "#b44a2e" : "#dfa32a";
+  var left = MONTHLY_BUDGET - t.expenses;
+  document.getElementById("budgetMsg").innerHTML = left >= 0
+    ? "<b>" + rs(left) + "</b> still available for the rest of December."
+    : "<b>" + rs(-left) + "</b> over the December limit.";
+}
+
+function renderCategories() {
+  var rows = categoryTotals().slice(0, 4);
+  var top = rows.length ? rows[0].amount : 1;
+  document.getElementById("categories").innerHTML = rows.map(function (row) {
+    var style = CATEGORIES[row.name] || CATEGORIES.Other;
+    var width = Math.max(6, Math.round(row.amount / top * 100));
+    return '<div class="cat-row">' +
+      '<span class="name"><i class="dot" style="background:' + style.color + '"></i>' + row.name + "</span>" +
+      '<span class="bar"><i style="width:' + width + "%;background:" + style.color + '"></i></span>' +
+      '<span class="val">' + rs(row.amount) + "</span></div>";
+  }).join("");
+}
+
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, function (ch) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+  });
+}
+
+function renderEntries() {
+  var visible = entries.filter(function (e) {
+    return activeFilter === "all" || e.type === activeFilter;
+  });
+  var list = document.getElementById("txnList");
+  if (!visible.length) {
+    list.innerHTML = '<p class="empty">Nothing here yet for December.</p>';
+    return;
+  }
+  list.innerHTML = visible.map(function (e) {
+    var style = CATEGORIES[e.category] || CATEGORIES.Other;
+    var sign = e.type === "income" ? "+" : "−";
+    return '<div class="txn">' +
+      '<div class="icon" style="background:' + style.bg + ";color:" + style.color + '">' + style.glyph + "</div>" +
+      '<div class="meta"><b>' + escapeHtml(e.title) + "</b><span>" + e.category + " · " + e.date + "</span></div>" +
+      '<div class="amt ' + (e.type === "income" ? "in" : "out") + '">' + sign + " " + rs(e.amount) +
+      "<small>" + (e.type === "income" ? "Received" : "Paid") + "</small></div></div>";
+  }).join("");
+}
+
+function render() {
+  renderSummary();
+  renderCategories();
+  renderEntries();
+}
+
+function fillCategoryOptions() {
+  var names = entryType === "income"
+    ? ["Salary", "Freelance", "Other"]
+    : ["Groceries", "Housing", "Bills", "Transport", "Dining", "Health", "Other"];
+  document.getElementById("categorySelect").innerHTML = names.map(function (name) {
+    return '<option value="' + name + '">' + name + "</option>";
+  }).join("");
+  document.getElementById("saveBtn").textContent = entryType === "income" ? "Save income" : "Save expense";
+}
+
+function openSheet() {
+  document.getElementById("scrim").classList.add("open");
+  document.getElementById("titleInput").focus();
+}
+
+function closeSheet() {
+  document.getElementById("scrim").classList.remove("open");
+  document.getElementById("entryForm").reset();
+  document.getElementById("titleField").classList.remove("invalid");
+  document.getElementById("amountField").classList.remove("invalid");
+}
+
+var toastTimer = null;
+function showToast(message) {
+  var toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2600);
+}
+
+document.getElementById("openSheet").addEventListener("click", openSheet);
+document.getElementById("closeSheet").addEventListener("click", closeSheet);
+document.getElementById("scrim").addEventListener("click", function (event) {
+  if (event.target === this) closeSheet();
+});
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") closeSheet();
+});
+
+document.getElementById("typeSeg").addEventListener("click", function (event) {
+  var button = event.target.closest("button[data-type]");
+  if (!button) return;
+  entryType = button.dataset.type;
+  this.querySelectorAll("button").forEach(function (b) { b.classList.toggle("active", b === button); });
+  fillCategoryOptions();
+});
+
+document.getElementById("filters").addEventListener("click", function (event) {
+  var button = event.target.closest("button[data-filter]");
+  if (!button) return;
+  activeFilter = button.dataset.filter;
+  this.querySelectorAll("button").forEach(function (b) { b.classList.toggle("active", b === button); });
+  renderEntries();
+});
+
+document.getElementById("entryForm").addEventListener("submit", function (event) {
+  event.preventDefault();
+  var title = document.getElementById("titleInput").value.trim();
+  var amount = Number(document.getElementById("amountInput").value);
+  var titleOk = title.length > 0;
+  var amountOk = isFinite(amount) && amount > 0;
+  document.getElementById("titleField").classList.toggle("invalid", !titleOk);
+  document.getElementById("amountField").classList.toggle("invalid", !amountOk);
+  if (!titleOk || !amountOk) return;
+
+  entries.unshift({
+    id: nextId++,
+    title: title,
+    category: document.getElementById("categorySelect").value,
+    type: entryType,
+    amount: Math.round(amount),
+    date: "Today"
+  });
+  closeSheet();
+  render();
+  document.getElementById("screen").scrollTop = 0;
+  showToast(entryType === "income" ? "Income added to December" : "Expense added to December");
+});
+
+fillCategoryOptions();
+render();
+</script>
+</body>
+</html>
